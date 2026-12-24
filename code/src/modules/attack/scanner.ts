@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Finding, ScanResult } from '../../types.js';
+import { publicFetch, type PublicResponse } from '../../net/publicFetch.js';
 import { attachRemediation } from '../remediation.js';
 import { calcStats } from '../stats.js';
 
@@ -55,19 +56,8 @@ function normalizeTarget(input: string): URL {
   return url;
 }
 
-async function fetchTarget(url: URL): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    return await fetch(url.toString(), {
-      method: 'GET',
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: { Accept: 'text/html,*/*', 'User-Agent': USER_AGENT },
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+function fetchTarget(url: URL): Promise<PublicResponse> {
+  return publicFetch(url, { timeoutMs: FETCH_TIMEOUT_MS, headers: { Accept: 'text/html,*/*', 'User-Agent': USER_AGENT } });
 }
 
 function pushFinding(findings: Finding[], scanId: string, draft: Omit<Finding, 'id' | 'scanId' | 'fixed' | 'remediation'>) {
