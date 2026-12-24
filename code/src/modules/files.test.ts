@@ -65,6 +65,7 @@ describe('repository files stay inside the repository', () => {
       rootDir: repo,
       listFiles: () => files,
       readFile: (path: string) => readRepoFile(repo, path),
+      incomplete: () => {},
     };
     for (const rule of [secretsRule, injectionRule, bugsRule]) {
       assert.deepEqual(rule.run(ctx), [], rule.id);

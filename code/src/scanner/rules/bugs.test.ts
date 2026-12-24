@@ -47,6 +47,7 @@ describe('bugsRule', () => {
       scanId: 'test',
       rootDir: FIXTURE,
       listFiles: () => files,
+      incomplete: () => {},
       readFile: (rel) => {
         try {
           return readFileSync(join(FIXTURE, rel), 'utf8');

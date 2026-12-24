@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { Finding, ScanResult } from '../types.js';
+import type { Finding, RuleContext, ScanResult } from '../types.js';
 import { runOsvDependencyScan } from './rules/dependencies.js';
 import { bugsRule } from './rules/bugs.js';
 import { injectionRule } from './rules/injection.js';
-import { secretsRule } from './rules/secrets.js';
+import { redactFindings, secretsRule } from './rules/secrets.js';
 import { readRepoFile, walkFiles } from '../modules/files.js';
 import { attachRemediation } from '../modules/remediation.js';
 import { calcStats } from '../modules/stats.js';
@@ -18,16 +18,19 @@ export async function scanDirectory(
   const scanId = randomUUID();
   const files = walkFiles(rootDir);
 
-  const ctx = {
+  const incomplete = new Set<string>();
+
+  const ctx: RuleContext = {
     scanId,
     rootDir,
-    readFile: (path: string) => readRepoFile(rootDir, path),
+    readFile: (path, maxBytes) => readRepoFile(rootDir, path, maxBytes),
     listFiles: () => files,
+    incomplete: (reason) => void incomplete.add(reason),
   };
 
   const syncDrafts = SYNC_RULES.flatMap((rule) => rule.run(ctx));
   const osvDrafts = await runOsvDependencyScan(ctx);
-  const drafts = [...syncDrafts, ...osvDrafts];
+  const drafts = redactFindings([...syncDrafts, ...osvDrafts]);
 
   const findings: Finding[] = drafts.map((draft) => ({
     ...attachRemediation(draft),
@@ -48,5 +51,6 @@ export async function scanDirectory(
     completedAt: now,
     findings,
     stats: calcStats(findings),
+    ...(incomplete.size ? { incomplete: [...incomplete] } : {}),
   };
 }

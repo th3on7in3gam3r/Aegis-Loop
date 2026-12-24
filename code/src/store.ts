@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { ScanResult } from './types.js';
 import { config } from './config.js';
 import { dbConfigured, loadBlob, saveBlob } from './db.js';
+import { redactFindings } from './scanner/rules/secrets.js';
 import { repairScanOwner } from './scanOwner.js';
 
 const DATA_DIR = config.dataDir;
@@ -28,6 +29,11 @@ function addLoaded(data: ScanResult[]): void {
   let repaired = false;
   for (const scan of data) {
     if (repairScanOwner(scan, config.forgejo.url)) repaired = true;
+    const findings = redactFindings(scan.findings);
+    if (findings.some((f, i) => f.snippet !== scan.findings[i].snippet)) {
+      scan.findings = findings;
+      repaired = true;
+    }
     scans.set(scan.id, scan);
   }
   if (repaired) persist();

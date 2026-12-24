@@ -31,13 +31,13 @@ export function walkFiles(rootDir: string, dir = rootDir): string[] {
  * link, or resolves outside `rootDir`. Checked here as well as in `walkFiles`
  * so a caller with a hand-made path gets the same protection.
  */
-export function readRepoFile(rootDir: string, relativePath: string): string | null {
+export function readRepoFile(rootDir: string, relativePath: string, maxBytes = MAX_FILE_BYTES): string | null {
   if (isAbsolute(relativePath)) return null;
   try {
     const root = realpathSync(rootDir);
     const full = resolve(root, relativePath);
     const stat = lstatSync(full);
-    if (!stat.isFile() || stat.size > MAX_FILE_BYTES) return null;
+    if (!stat.isFile() || stat.size > maxBytes) return null;
     // Resolves links in parent folders too.
     if (realpathSync(full) !== full || !full.startsWith(root + sep)) return null;
     return readFileSync(full, 'utf8');

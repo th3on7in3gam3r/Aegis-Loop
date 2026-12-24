@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 import type { PullRequestMeta, ScanResult } from '../types.js';
 import { checkoutCommitFromUrl, cleanupDir } from '../github/clone.js';
-import { BOT_COMMENT_MARKER, findOwnBotComment, formatPrComment } from '../github/pr.js';
+import { BOT_COMMENT_MARKER, findOwnBotComment, formatPrComment, statusDescription } from '../github/pr.js';
 import {
   header,
   splitRepo,
@@ -277,10 +277,7 @@ function enc(segment: string): string {
 /** Forgejo supports a `warning` state, so warnings don't masquerade as pending. */
 export function statusFor(scan: ScanResult, dashboardUrl: string) {
   const { stats } = scan;
-  const state = stats.critical > 0 ? 'failure' : stats.warning > 0 ? 'warning' : 'success';
-  const description =
-    stats.critical + stats.warning === 0
-      ? 'No security issues found'
-      : `${stats.critical} critical, ${stats.warning} warnings`;
+  const state = stats.critical > 0 ? 'failure' : stats.warning > 0 || scan.incomplete?.length ? 'warning' : 'success';
+  const description = statusDescription(scan);
   return { state, context: 'aegis-loop/code', description, target_url: dashboardUrl };
 }

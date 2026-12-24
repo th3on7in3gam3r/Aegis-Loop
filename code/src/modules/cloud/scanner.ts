@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Finding, FindingDraft, ScanResult } from '../../types.js';
 import { lineNumberAt, readRepoFile, snippetAround, walkFiles } from '../files.js';
+import { redactSnippet } from '../../scanner/rules/secrets.js';
 import { attachRemediation } from '../remediation.js';
 import { calcStats } from '../stats.js';
 
@@ -93,7 +94,7 @@ function scanFile(file: string, content: string, scanId: string): FindingDraft[]
       file,
       line: lineNumberAt(content, match.index),
       message: `[${rule.provider}] ${rule.message}`,
-      snippet: snippetAround(content, match.index),
+      snippet: redactSnippet(file, snippetAround(content, match.index)),
     });
     rule.regex.lastIndex = 0;
   }

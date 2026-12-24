@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { canScanRepo } from './limits.js';
 import { getAccount, loadAccountStore } from './store.js';
 import { saveScan } from '../store.js';
-import type { ScanResult } from '../src/types.js';
+import type { ScanResult } from '../types.js';
 
 function mockScan(repo: string, login: string): ScanResult {
   return {

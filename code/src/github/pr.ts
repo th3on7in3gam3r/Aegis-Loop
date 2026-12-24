@@ -24,7 +24,8 @@ export async function fetchPullRequest(
 export function formatPrComment(scan: ScanResult, dashboardUrl: string): string {
   const { stats, findings, pullRequest } = scan;
   const open = findings.filter((f) => !f.fixed);
-  const icon = stats.critical > 0 ? '🔴' : stats.warning > 0 ? '🟡' : '🟢';
+  const incomplete = scan.incomplete ?? [];
+  const icon = stats.critical > 0 ? '🔴' : stats.warning > 0 || incomplete.length ? '🟡' : '🟢';
 
   const lines = [
     `## ${icon} Aegis Loop / code — security scan`,
@@ -37,12 +38,16 @@ export function formatPrComment(scan: ScanResult, dashboardUrl: string): string 
     `| 🟡 Warning | ${stats.warning} |`,
     `| 🔵 Info | ${stats.info} |`,
     '',
-    `**Security score:** ${stats.score}/100`,
+    `**Security score:** ${stats.score}/100${incomplete.length ? ' (incomplete)' : ''}`,
     '',
   ].filter(Boolean);
 
+  if (incomplete.length) {
+    lines.push('', '**⚠️ This scan is incomplete:**', '', ...incomplete.map((r) => `- ${r}`), '');
+  }
+
   if (open.length === 0) {
-    lines.push('No open security findings. Clean scan.');
+    lines.push(incomplete.length ? 'Nothing found in the checks that finished.' : 'No open security findings. Clean scan.');
   } else {
     lines.push('<details>', '<summary>Findings</summary>', '');
     for (const f of open.slice(0, 15)) {
@@ -151,6 +156,13 @@ export async function updateExistingBotComment(
   return postPrComment(token, owner, repo, pullNumber, markedBody);
 }
 
+export function statusDescription({ stats, incomplete }: ScanResult): string {
+  const found = stats.critical + stats.warning > 0;
+  const counts = `${stats.critical} critical, ${stats.warning} warnings`;
+  if (incomplete?.length) return found ? `Incomplete scan: ${counts}` : 'Incomplete scan: some checks did not finish';
+  return found ? counts : 'No security issues found';
+}
+
 export async function setCommitStatus(
   token: string,
   owner: string,
@@ -164,12 +176,9 @@ export async function setCommitStatus(
 
   let state: 'success' | 'failure' | 'pending' | 'error' = 'success';
   if (stats.critical > 0) state = 'failure';
-  else if (stats.warning > 0) state = 'pending';
+  else if (stats.warning > 0 || scan.incomplete?.length) state = 'pending';
 
-  const description =
-    stats.critical + stats.warning === 0
-      ? 'No security issues found'
-      : `${stats.critical} critical, ${stats.warning} warnings`;
+  const description = statusDescription(scan);
 
   await octokit.repos.createCommitStatus({
     owner,

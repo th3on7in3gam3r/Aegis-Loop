@@ -60,6 +60,8 @@ export interface ScanResult {
   completedAt?: string;
   findings: Finding[];
   stats: ScanStats;
+  /** Checks that could not finish. When present, "no findings" does not mean "clean". */
+  incomplete?: string[];
   pullRequest?: PullRequestMeta;
   /** Git provider for PR scans ('github' | 'forgejo'); absent on older scans. */
   provider?: string;
@@ -83,8 +85,10 @@ export interface ScanRule {
 export interface RuleContext {
   scanId: string;
   rootDir: string;
-  readFile: (relativePath: string) => string | null;
+  readFile: (relativePath: string, maxBytes?: number) => string | null;
   listFiles: () => string[];
+  /** Records that a check could not finish, and why. */
+  incomplete: (reason: string) => void;
 }
 
 export type FindingDraft = Omit<Finding, 'id' | 'scanId' | 'fixed' | 'prUrl'>;

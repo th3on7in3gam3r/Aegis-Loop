@@ -576,7 +576,9 @@ function repoIssuesCell(fullName) {
   } else {
     const { critical, warning, info } = scan.stats;
     const open = critical + warning + info;
-    if (open === 0) {
+    if (open === 0 && scan.incomplete?.length) {
+      inner = `<span class="repo-issues none" title="${escapeHtml(scan.incomplete.join(' '))}">Incomplete</span>`;
+    } else if (open === 0) {
       inner = '<span class="repo-issues clean">Clean</span>';
     } else {
       const parts = [];
@@ -952,7 +954,7 @@ function updateStatsStrip(scan) {
   $('#statCrit').textContent = scan.stats.critical;
   $('#statWarn').textContent = scan.stats.warning;
   $('#statResolved').textContent = scan.stats.resolved;
-  $('#statScore').textContent = scan.stats.score;
+  $('#statScore').textContent = scan.incomplete?.length ? `${scan.stats.score} (incomplete)` : scan.stats.score;
   $('#repoChip').textContent = scan.repo;
   const publishBtn = $('#publishBtn');
   publishBtn.classList.toggle('hidden', !(scan.pullRequest && !scan.githubCommentUrl));
@@ -2275,10 +2277,14 @@ function openIssuesModal(repoFullName) {
     $('#issuesViewFeedBtn').classList.add('hidden');
   } else {
     const open = (scan.findings ?? []).filter((f) => !f.fixed);
-    if (!open.length) {
+    if (scan.incomplete?.length) {
+      $('#issuesModalSummary').textContent = `Incomplete scan. ${scan.incomplete.join(' ')}`;
+    } else if (!open.length) {
       $('#issuesModalSummary').textContent = 'No open security issues — this repository looks clean.';
     } else {
       $('#issuesModalSummary').textContent = `${open.length} open issue(s) · security score ${scan.stats.score}`;
+    }
+    if (open.length) {
       for (const f of open) {
         const li = document.createElement('li');
         li.innerHTML = `

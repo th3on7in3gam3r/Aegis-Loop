@@ -38,7 +38,7 @@ export async function summarizeUrlCheck(targetInput: string): Promise<UrlCheckSu
 
   if (scan.status === 'failed') {
     return {
-      url: scan.target,
+      url: scan.target ?? targetInput,
       status: 'failed',
       score: 0,
       grade: 'D',
@@ -58,7 +58,7 @@ export async function summarizeUrlCheck(targetInput: string): Promise<UrlCheckSu
   const score = Math.max(0, Math.min(100, 100 - deductions));
 
   return {
-    url: scan.target,
+    url: scan.target ?? targetInput,
     status: 'complete',
     score,
     grade: gradeFromScore(score),

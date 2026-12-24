@@ -11,7 +11,7 @@ import {
 } from './base-layout.js';
 
 export type ScanCompleteEmailInput = {
-  scan: Pick<ScanResult, 'id' | 'module' | 'repo' | 'branch' | 'target' | 'stats' | 'findings'>;
+  scan: Pick<ScanResult, 'id' | 'module' | 'repo' | 'branch' | 'target' | 'stats' | 'incomplete' | 'findings'>;
   topFindings: string[];
   previousScore?: number | null;
   variant?: 'complete' | 'score_drop';
@@ -78,6 +78,12 @@ function buildBodyHtml(input: ScanCompleteEmailInput, primaryColor: string): str
 </td></tr></table>`,
   ];
 
+  if (scan.incomplete?.length) {
+    parts.push(
+      `<p style="margin:20px 0 0;padding:14px 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;font-size:14px;line-height:1.55;color:#92400e"><strong>This scan is incomplete.</strong> ${escapeHtml(scan.incomplete.join(' '))}</p>`
+    );
+  }
+
   if (input.variant === 'score_drop' && input.previousScore != null) {
     parts.push(
       `<p style="margin:20px 0 0;padding:14px 16px;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;font-size:14px;line-height:1.55;color:#991b1b">Your score moved from <strong>${input.previousScore}</strong> to <strong>${scan.stats.score}</strong>. Review the findings below and apply A-Fix or remediation guides before shipping.</p>`
@@ -109,6 +115,7 @@ function buildPlainText(input: ScanCompleteEmailInput): string {
     '',
     `Security score: ${scan.stats.score}/100`,
     severitySummary(scan.stats),
+    ...(scan.incomplete ?? []).map((reason) => `Incomplete: ${reason}`),
   ];
 
   if (input.previousScore != null) {
@@ -135,6 +142,7 @@ export function scanCompleteSubject(input: ScanCompleteEmailInput): string {
   if (input.variant === 'score_drop') {
     return `${mod} score dropped for ${target} (${input.scan.stats.score}/100)`;
   }
+  if (input.scan.incomplete?.length) return `${mod} scan incomplete — ${target}`;
   return `${mod} scan complete — ${target} scored ${input.scan.stats.score}/100`;
 }
 
@@ -152,7 +160,7 @@ export function buildScanCompleteEmail(input: ScanCompleteEmailInput): {
 
   const preheader = isDrop
     ? `${target} dropped to ${input.scan.stats.score}/100 — ${input.topFindings[0] ?? 'review findings in Aegis Loop'}`
-    : `${target}: ${input.scan.stats.score}/100 · ${severitySummary(input.scan.stats)}`;
+    : `${target}: ${input.scan.stats.score}/100 · ${severitySummary(input.scan.stats)}${input.scan.incomplete?.length ? ' · incomplete' : ''}`;
 
   return {
     subject: scanCompleteSubject(input),

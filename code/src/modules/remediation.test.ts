@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { FindingRemediation } from '../types.js';
 import { remediationForRule, attachRemediation } from './remediation.js';
 
 const CLOUD_RULES = [
@@ -59,7 +60,7 @@ describe('remediation', () => {
   });
 
   it('attachRemediation adds steps to findings', () => {
-    const finding = attachRemediation({
+    const finding = attachRemediation<{ ruleId: string; title: string; remediation?: FindingRemediation }>({
       ruleId: 'cloud/sg-open-world',
       title: 'test',
     });

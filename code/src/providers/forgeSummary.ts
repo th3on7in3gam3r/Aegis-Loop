@@ -18,6 +18,8 @@ export type RepoSummary = {
   sha: string | null;
   prNumber: number | null;
   scannedAt: string;
+  /** False when a check did not finish; the score is then only provisional. */
+  complete: boolean;
 };
 
 /** Constant-time Bearer token check. An empty configured token disables the endpoint. */
@@ -80,5 +82,6 @@ export function latestForgeScans(
     sha: s.pullRequest?.headSha ?? null,
     prNumber: s.pullRequest?.number ?? null,
     scannedAt: s.completedAt ?? s.startedAt,
+    complete: !s.incomplete?.length,
   }));
 }
