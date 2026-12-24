@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { ScanResult } from './types.js';
 import { config } from './config.js';
 import { dbConfigured, loadBlob, saveBlob } from './db.js';
+import { repairScanOwner } from './scanOwner.js';
 
 const DATA_DIR = config.dataDir;
 const STORE_FILE = join(DATA_DIR, 'scans.json');
@@ -23,16 +24,25 @@ function persist(): void {
   }
 }
 
+function addLoaded(data: ScanResult[]): void {
+  let repaired = false;
+  for (const scan of data) {
+    if (repairScanOwner(scan, config.forgejo.url)) repaired = true;
+    scans.set(scan.id, scan);
+  }
+  if (repaired) persist();
+}
+
 export async function loadStore(): Promise<void> {
   if (dbConfigured()) {
     const data = await loadBlob<ScanResult[]>(BLOB_NAME);
-    if (data) for (const scan of data) scans.set(scan.id, scan);
+    if (data) addLoaded(data);
     return;
   }
   if (!existsSync(STORE_FILE)) return;
   try {
     const data = JSON.parse(readFileSync(STORE_FILE, 'utf8')) as ScanResult[];
-    for (const scan of data) scans.set(scan.id, scan);
+    addLoaded(data);
   } catch {
     /* corrupt file — start fresh */
   }

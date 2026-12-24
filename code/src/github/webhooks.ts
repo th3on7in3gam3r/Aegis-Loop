@@ -2,6 +2,7 @@ import { config } from '../config.js';
 import { scanDirectory } from '../scanner/index.js';
 import { saveScan, updateScanMeta } from '../store.js';
 import { queueScanCompleteEmail } from '../email/notifications.js';
+import { scanOwner } from '../scanOwner.js';
 import { UTM, withUtm } from '../utm.js';
 import { ScanJobQueue, type ScanJob } from '../jobs/queue.js';
 import { GitHubProvider } from '../providers/github.js';
@@ -31,7 +32,7 @@ export async function runPrScan(
     const scan = await scanDirectory(checkout.dir, event.repo, pullRequest.headBranch);
     scan.pullRequest = pullRequest;
     scan.provider = event.provider;
-    scan.userLogin = event.actor;
+    scan.userLogin = scanOwner(event.provider, event.actor);
     saveScan(scan);
     queueScanCompleteEmail(scan);
 
