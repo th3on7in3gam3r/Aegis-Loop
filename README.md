@@ -123,6 +123,10 @@ OPENAI_API_KEY=sk-...
 | POST | `/api/scans/pull-request` | Scan PR |
 | POST | `/api/scans/:id/findings/:fid/autofix/generate` | Preview AI fix |
 | POST | `/api/scans/:id/findings/:fid/autofix` | Apply fix |
+| GET | `/api/v1/security/repos` | Read-only: latest result per repo (Bearer `READ_API_TOKEN`) |
+| GET | `/api/v1/security/repo?repo=owner/name` | Read-only: open problems and history; optional `provider`, `module` (`code`, `cloud`) |
+
+The two read-only endpoints are for your own server, never a browser. They stay off until `READ_API_TOKEN` and `READ_API_OWNERS` are set, and never return code. `complete: false` means some checks did not finish, so no problems does not mean clean. On a sleeping host the first request can take about a minute.
 
 Scans persist to `code/data/scans.json` across server restarts.
 

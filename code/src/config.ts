@@ -30,6 +30,11 @@ export const config = {
     /** Bearer token for POST /api/forge/summary (Forge ONE dashboard). Empty = endpoint off. */
     summaryToken: process.env.FORGE_SUMMARY_TOKEN || '',
   },
+  /** Read-only API for the owner's own server (GET /api/v1/security/*). Empty = off. */
+  readApi: {
+    token: (process.env.READ_API_TOKEN || '').trim(),
+    owners: process.env.READ_API_OWNERS || '',
+  },
   ai: {
     provider:
       process.env.LLM_PROVIDER === 'openai'

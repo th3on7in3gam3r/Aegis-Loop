@@ -1,3 +1,4 @@
+import { parseOwners, registerReadApi } from './providers/readApi.js';
 import { Readable } from 'node:stream';
 import './load-env.js';
 import { readFileSync } from 'node:fs';
@@ -1201,6 +1202,21 @@ app.post('/api/forge/summary', async (req, reply) => {
   }
   reply.header('Cache-Control', 'no-store');
   return { repos: latestForgeScans(listScans('code'), parsed.repos, origin) };
+});
+
+registerReadApi(app, {
+  token: config.readApi.token,
+  owners: parseOwners(config.readApi.owners),
+  otherSecrets: [
+    config.forgejo.summaryToken,
+    config.forgejo.webhookSecret,
+    config.forgejo.token,
+    config.github.webhookSecret,
+    config.github.token,
+    config.sessionSecret,
+  ],
+  listScans: () => listScans(),
+  persistent: dbConfigured,
 });
 
 app.post('/api/webhooks/forgejo', async (req, reply) => {
