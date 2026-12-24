@@ -114,18 +114,19 @@ function matchLine(file: string, line: string): SecretMatch | null {
     }
   }
 
+  // Guesses, not known formats: tests are full of made-up ones.
+  const lower: FindingDraft['severity'] = TEST_FILE.test(file) ? 'warning' : 'critical';
+
   const url = URL_PASSWORD.exec(line);
   if (url && !isPlaceholder(url[1]) && !/^(?:pass|password|postgres|root|secret)$/i.test(url[1]) && !LOCAL_HOST.test(line)) {
     return {
       ruleId: 'connection-password',
-      severity: 'critical',
+      severity: lower,
       title: 'Password inside a connection address',
       value: url[1],
       envVar: 'DATABASE_URL',
     };
   }
-
-  const lower: FindingDraft['severity'] = TEST_FILE.test(file) ? 'warning' : 'critical';
 
   if (ENV_FILE.test(file) && !EXAMPLE_FILE.test(file)) {
     const env = ENV_LINE.exec(line);
